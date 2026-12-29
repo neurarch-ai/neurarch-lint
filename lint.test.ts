@@ -9,6 +9,7 @@
  * Source-of-truth fixtures live in .github/actions/neurarch-lint/fixtures.
  */
 import { describe, it, expect } from 'vitest';
+import { spawnSync } from 'node:child_process';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -214,6 +215,36 @@ describe('neurarch-lint action: output formatters', () => {
     const run = doc.runs[0];
     expect(run.tool.driver.rules.length).toBe(RULES.length);
     expect(run.results.length).toBe(findings.length);
+  });
+});
+
+describe('human CLI output', () => {
+  function run(file: string, ...flags: string[]) {
+    const { status, stdout, stderr } = spawnSync(
+      process.execPath, [join(HERE, 'lint.mjs'), ...flags, join(FIXTURE_DIR, file)],
+      { encoding: 'utf8' },
+    );
+    return { status, stdout, stderr };
+  }
+
+  it('only suppresses the clean message on request', () => {
+    expect(run('clean_model.py').stdout).toContain('no structural issues found');
+    for (const flag of ['--quiet', '-q']) {
+      expect(run('clean_model.py', flag)).toEqual({ status: 0, stdout: '', stderr: '' });
+    }
+  });
+
+  it('preserves the findings and exit status', () => {
+    const normal = run('rule_head_dim.py');
+    expect(normal.status).toBe(1);
+    expect(normal.stdout).toContain('[BLOCK]');
+    expect(run('rule_head_dim.py', '-q')).toEqual(normal);
+  });
+
+  it('still produces JSON when the file is clean', () => {
+    const result = run('clean_model.py', '--json', '--quiet');
+    expect(result.status).toBe(0);
+    expect(JSON.parse(result.stdout)).toEqual({ files: 1, findings: [] });
   });
 });
 

@@ -182,6 +182,7 @@ No install needed, the linter is a single self-contained Node script:
 ```bash
 node lint.mjs path/to/model.py
 node lint.mjs --dir=models
+node lint.mjs --quiet file.py       # or -q: no clean summary; findings and exit codes unchanged
 node lint.mjs --json file.py        # machine-readable
 node lint.mjs --markdown file.py    # PR-comment style
 ```

@@ -981,9 +981,10 @@ function packageVersion() {
 const HELP_TEXT = `neurarch-lint: pre-flight structural lint for PyTorch models.
 
 Usage:
-  neurarch-lint [--json|--markdown|--github|--sarif] [--dir=PATH] FILES...
+  neurarch-lint [--quiet] [--json|--markdown|--github|--sarif] [--dir=PATH] FILES...
 
 Flags:
+  -q, --quiet     Suppress the clean summary in human-readable output.
   --json          Machine-readable JSON output (for CI).
   --markdown      PR-comment style markdown output.
   --github        GitHub Actions annotations (::error / ::warning, inline on the PR).
@@ -1010,7 +1011,7 @@ function main() {
     process.exit(0);
   }
   if (argv.length === 0) {
-    console.error('Usage: node lint.mjs [--json|--markdown|--github|--sarif] [--dir=PATH] FILES...');
+    console.error('Usage: node lint.mjs [--quiet] [--json|--markdown|--github|--sarif] [--dir=PATH] FILES...');
     process.exit(2);
   }
 
@@ -1018,6 +1019,7 @@ function main() {
   const wantMarkdown = argv.includes('--markdown');
   const wantGithub = argv.includes('--github');
   const wantSarif = argv.includes('--sarif');
+  const quiet = argv.includes('--quiet') || argv.includes('-q');
   let files = argv.filter(a => !a.startsWith('-') && a.endsWith('.py'));
 
   for (const a of argv) {
@@ -1043,7 +1045,7 @@ function main() {
     console.log(formatGithub(findings));
   } else if (wantSarif) {
     console.log(formatSarif(findings));
-  } else {
+  } else if (!quiet || findings.length > 0) {
     console.log(formatHuman(findings));
   }
 
